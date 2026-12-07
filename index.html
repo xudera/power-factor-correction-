@@ -1,0 +1,898 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Power Factor Correction</title>
+
+    <!--CSS: design -->
+
+    <style>
+
+        /* General page settings */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font: 16px system-ui;
+            background: #f5f3ff;
+            color: #4c1d95;
+            margin: 0;
+        }
+
+        /* Main container */
+
+        main {
+            max-width: 900px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        /* White sections */
+
+        section {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin: 16px 0;
+            border: 1px solid #e9dff5;
+            overflow: auto;
+        }
+
+        /* Main heading */
+
+        h1 {
+            color: #5b21b6;
+            margin-bottom: 4px;
+        }
+
+        p {
+            color: #75658b;
+        }
+
+        /* Input form layout */
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+        }
+
+        label {
+            display: grid;
+            gap: 6px;
+        }
+
+        /* Input fields and button */
+
+        input,
+        button {
+            font: inherit;
+            padding: 10px;
+            border: 1px solid #d8c9ee;
+            border-radius: 7px;
+            width: 100%;
+        }
+
+        input {
+            background: white;
+            color: #4c1d95;
+        }
+
+        input:focus {
+            outline: 2px solid #a78bfa;
+            outline-offset: 1px;
+        }
+
+        /* Calculate button */
+
+        button {
+            background: #6d28d9;
+            color: white;
+            cursor: pointer;
+            grid-column: 1 / -1;
+        }
+
+        button:hover {
+            background: #5b21b6;
+        }
+
+        /* Results tables */
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        td,
+        th {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #e9dff5;
+        }
+
+        th {
+            background: #ede9fe;
+        }
+
+        /* Circuit diagram */
+
+        svg {
+            width: 100%;
+            max-width: 420px;
+            display: block;
+            margin: auto;
+        }
+
+        /* Error message */
+
+        #error {
+            color: #a22;
+        }
+
+        /* Capacitance result */
+
+        strong {
+            font-size: 24px;
+        }
+
+        #cap {
+            color: #6d28d9;
+        }
+
+        /* Graph size */
+
+        canvas {
+            width: 100%;
+            height: 240px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main>
+
+        <!-- Application title -->
+
+        <h1>Power Factor Correction</h1>
+
+        <p>Electrical Circuits II · Numerical Analysis</p>
+
+        <section>
+
+            <!-- RL circuit with parallel capacitor -->
+
+            <svg viewBox="0 0 340 155"
+                 fill="none"
+                 stroke="#6d28d9"
+                 stroke-width="2">
+
+                <path d="M30 30 H75
+                         l5 -7 8 14 8 -14 8 14
+                         8 -14 8 14 5 -7 H170
+                         q8 -20 16 0
+                         q8 -20 16 0
+                         q8 -20 16 0
+                         q8 -20 16 0
+                         H310 V125 H187
+                         M153 125 H30 V30
+                         M30 78 H164
+                         M176 78 H310
+                         M164 64 V92
+                         M176 64 V92"/>
+
+                <!-- AC voltage source -->
+
+                <circle cx="170" cy="125" r="17"/>
+
+                <path d="M158 125 q6 -12 12 0 t12 0"/>
+
+                <!-- Circuit labels -->
+
+                <g fill="#4c1d95"
+                   stroke="none"
+                   font-size="12"
+                   text-anchor="middle">
+
+                    <text x="105" y="15">R</text>
+
+                    <text x="202" y="15">L</text>
+
+                    <text x="170" y="57">C</text>
+
+                    <text x="170" y="153">AC Source</text>
+
+                </g>
+
+            </svg>
+
+            <!-- Circuit input parameters -->
+
+            <h2>Circuit Parameters</h2>
+
+            <form id="form">
+
+                <!-- RMS voltage -->
+
+                <label>
+                    Voltage RMS (V)
+
+                    <input id="v"
+                           type="number"
+                           step="any"
+                           value="12"
+                           required>
+                </label>
+
+                <!-- Resistance -->
+
+                <label>
+                    Resistance (Ω)
+
+                    <input id="r"
+                           type="number"
+                           step="any"
+                           value="10"
+                           required>
+                </label>
+
+                <!-- Inductance in millihenry -->
+
+                <label>
+                    Inductance (mH)
+
+                    <input id="l"
+                           type="number"
+                           step="any"
+                           value="50"
+                           required>
+                </label>
+
+                <!-- Frequency -->
+
+                <label>
+                    Frequency (Hz)
+
+                    <input id="f"
+                           type="number"
+                           step="any"
+                           value="60"
+                           required>
+                </label>
+
+                <!-- Target power factor -->
+
+                <label>
+                    Target PF (Lagging)
+
+                    <input id="t"
+                           type="number"
+                           step="any"
+                           value="0.95"
+                           required>
+                </label>
+
+                <button type="submit">
+                    Calculate
+                </button>
+
+            </form>
+
+            <!-- Invalid input message -->
+
+            <p id="error" role="alert"></p>
+
+        </section>
+
+        <!-- Calculation results -->
+
+        <div id="results">
+
+            <section>
+
+                <h2>Calculated capacitance:</h2>
+
+                <strong id="cap"></strong>
+
+                <h2>Before and after correction</h2>
+
+                <table id="circuit"></table>
+
+            </section>
+
+            <!-- Numerical methods results -->
+
+            <section>
+
+                <h2>Numerical Methods</h2>
+
+                <table id="methods"></table>
+
+                
+                  
+
+            </section>
+
+            <!-- Power factor graph -->
+
+            <section>
+
+                <h2>Power Factor vs Capacitance</h2>
+
+                <canvas id="plot"
+                        width="800"
+                        height="300">
+                </canvas>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- JavaScript: Mathematical calculations -->
+
+    <script>
+
+        // Access an HTML element by its ID
+
+        const $ = id => document.getElementById(id);
+
+
+        // Create a results table
+
+        function table(id, head, rows) {
+
+            $(id).innerHTML =
+
+                '<tr>' +
+
+                head.map(x => '<th>' + x + '</th>').join('') +
+
+                '</tr>' +
+
+                rows.map(row =>
+
+                    '<tr>' +
+
+                    row.map(x => '<td>' + x + '</td>').join('') +
+
+                    '</tr>'
+
+                ).join('');
+
+        }
+
+
+        // Main calculation function
+
+        function calc(e) {
+
+            // Prevent the page from reloading
+
+            e?.preventDefault();
+
+
+            // 1. Read circuit input values
+
+            let V = Number($('v').value);
+
+            let R = Number($('r').value);
+
+            let L = Number($('l').value);
+
+            let f = Number($('f').value);
+
+            let T = Number($('t').value);
+
+
+            // Convert inductance from mH to H
+
+            L = L / 1000;
+
+
+            // 2. Theoretical calculations
+
+            // Angular frequency
+
+            let w = 2 * Math.PI * f;
+
+
+            // Inductive reactance
+
+            let X = w * L;
+
+
+            // Initial source current
+
+            let I = V / Math.hypot(R, X);
+
+
+            // Active power
+
+            let P = I * I * R;
+
+
+            // Inductive reactive power
+
+            let Q = I * I * X;
+
+
+            // Constant K = omega * V^2
+
+            let K = w * V * V;
+
+
+            // Initial power factor
+
+            let B = R / Math.hypot(R, X);
+
+
+            // Capacitance for unity power factor
+
+            let U = Q / K;
+
+
+            // 3. Analytical capacitance
+
+            let E = (Q - P * Math.tan(Math.acos(T))) / K;
+
+
+            // 4. Validate input values
+
+            if (
+
+                ![V, R, L, f, T, P, Q, K, U, E]
+                    .every(Number.isFinite)
+
+                || Math.min(V, R, L, f, P, Q, K, U) <= 0
+
+                || T <= B
+
+                || T >= 1
+
+            ) {
+
+                $('error').textContent =
+                    'Enter positive circuit values and a target PF greater than the initial PF and less than 1.';
+
+                $('results').hidden = true;
+
+                return;
+
+            }
+
+
+            // Clear error and show results
+
+            $('error').textContent = '';
+
+            $('results').hidden = false;
+
+
+            // 5. Mathematical model
+
+            // Nonlinear function F(C)
+
+            let F = c =>
+
+                P / Math.hypot(P, Q - K * c) - T;
+
+
+            // Derivative of F(C)
+
+            let D = c =>
+
+                P * K * (Q - K * c) /
+
+                Math.pow(P * P + (Q - K * c) ** 2, 1.5);
+
+
+            // Array for numerical results
+
+            let rows = [];
+
+
+            // 6. Calculate numerical errors
+
+            function add(name, c, n) {
+
+                // Check convergence and lagging condition
+
+                let ok =
+
+                    Number.isFinite(c)
+
+                    && Math.abs(F(c)) < 1e-10
+
+                    && c >= 0
+
+                    && c <= U;
+
+
+                // Store method results
+
+                rows.push([
+
+                    name,
+
+                    ok
+                        ? (c * 1e6).toFixed(6)
+                        : 'Not converged',
+
+                    Math.min(n, 100),
+
+                    // Absolute error in microfarads
+
+                    ok
+                        ? (Math.abs(c - E) * 1e6).toExponential(4)
+                        : '—',
+
+                    // Relative error percentage
+
+                    ok
+                        ? (Math.abs(c - E) / E * 100).toExponential(4)
+                        : '—'
+
+                ]);
+
+            }
+
+
+            // 7. Bisection Method
+
+            let a = 0;
+
+            let b = U;
+
+            let c;
+
+            let n;
+
+
+            for (n = 1; n <= 100; n++) {
+
+                // Calculate midpoint
+
+                c = (a + b) / 2;
+
+
+                // Check stopping criterion
+
+                if (Math.abs(F(c)) < 1e-10) {
+
+                    break;
+
+                }
+
+
+                // Update the interval
+
+                if (F(c) > 0) {
+
+                    b = c;
+
+                } else {
+
+                    a = c;
+
+                }
+
+            }
+
+
+            // Save Bisection results
+
+            add('Bisection', c, n);
+
+
+            // 8. Newton-Raphson Method
+
+            // Scale the initial guess
+
+            c = U * (
+
+                80e-6 /
+
+                (.05 / (100 + (2 * Math.PI * 60 * .05) ** 2))
+
+            );
+
+
+            for (n = 1; n <= 100; n++) {
+
+                // Newton-Raphson formula
+
+                c = c - F(c) / D(c);
+
+
+                // Check convergence
+
+                if (
+
+                    !Number.isFinite(c)
+
+                    || Math.abs(F(c)) < 1e-10
+
+                ) {
+
+                    break;
+
+                }
+
+            }
+
+
+            // Save Newton-Raphson results
+
+            add('Newton-Raphson', c, n);
+
+
+            // 9. Secant Method
+
+            // Scale the two initial guesses
+
+            let scale = U /
+
+                (.05 / (100 + (2 * Math.PI * 60 * .05) ** 2));
+
+
+            let x = 70e-6 * scale;
+
+            let y = 100e-6 * scale;
+
+
+            for (n = 1; n <= 100; n++) {
+
+                // Secant formula
+
+                c = y - F(y) * (y - x) / (F(y) - F(x));
+
+
+                // Check convergence
+
+                if (
+
+                    !Number.isFinite(c)
+
+                    || Math.abs(F(c)) < 1e-10
+
+                ) {
+
+                    break;
+
+                }
+
+
+                // Update previous values
+
+                x = y;
+
+                y = c;
+
+            }
+
+
+            // Save Secant results
+
+            add('Secant', c, n);
+
+
+            // 10. Display analytical capacitance
+
+            $('cap').textContent =
+
+                (E * 1e6).toFixed(6) + ' µF';
+
+
+            // Format numbers to five decimal places
+
+            let fmt = x => x.toFixed(5);
+
+
+            // 11. Before and after correction table
+
+            table(
+
+                'circuit',
+
+                ['Parameter', 'Before', 'After (Analytical)'],
+
+                [
+
+                    ['Voltage (V)',
+                        V,
+                        V],
+
+                    ['Current (A)',
+                        fmt(I),
+                        fmt(P / (V * T))],
+
+                    ['Active Power (W)',
+                        fmt(P),
+                        fmt(P)],
+
+                    ['Reactive Power (VAR)',
+                        fmt(Q),
+                        fmt(Q - K * E)],
+
+                    ['Apparent Power (VA)',
+                        fmt(V * I),
+                        fmt(P / T)],
+
+                    ['Power Factor',
+                        fmt(B),
+                        fmt(T)],
+
+                    ['Capacitance (µF)',
+                        0,
+                        fmt(E * 1e6)]
+
+                ]
+
+            );
+
+
+            // 12. Numerical methods comparison table
+
+            table(
+
+                'methods',
+
+                [
+
+                    'Method',
+
+                    'C (µF)',
+
+                    'Iterations',
+
+                    'Absolute Error (µF)',
+
+                    'Relative Error (%)'
+
+                ],
+
+                rows
+
+            );
+
+
+            // 13. Draw power factor graph
+
+            let g = $('plot').getContext('2d');
+
+
+            // Clear previous graph
+
+            g.clearRect(0, 0, 800, 300);
+
+
+            // Graph font and colors
+
+            g.font = '14px system-ui';
+
+            g.strokeStyle = '#ddd0ef';
+
+            g.fillStyle = '#4c1d95';
+
+
+            // Draw horizontal grid lines
+
+            for (let j = 0; j <= 5; j++) {
+
+                let yy = 250 - j * 44;
+
+                g.beginPath();
+
+                g.moveTo(55, yy);
+
+                g.lineTo(770, yy);
+
+                g.stroke();
+
+                g.fillText((j / 5).toFixed(1), 15, yy + 4);
+
+            }
+
+
+            // Power factor curve settings
+
+            g.strokeStyle = '#6d28d9';
+
+            g.lineWidth = 3;
+
+            g.beginPath();
+
+
+            // Calculate and plot 301 points
+
+            for (let j = 0; j <= 300; j++) {
+
+                let xx = 55 + j / 300 * 715;
+
+                let yy = 250 -
+
+                    (F(U * 1.4 * j / 300) + T) * 220;
+
+
+                if (j === 0) {
+
+                    g.moveTo(xx, yy);
+
+                } else {
+
+                    g.lineTo(xx, yy);
+
+                }
+
+            }
+
+            g.stroke();
+
+
+            // Graph axis labels
+
+            g.fillText('0', 55, 270);
+
+            g.fillText(
+                (U * 1.4 * 1e6).toFixed(2) + ' µF',
+                680,
+                270
+            );
+
+            g.fillText('Capacitance', 350, 290);
+
+            g.fillText('PF', 15, 15);
+
+
+            // Mark the target capacitance
+
+            g.fillStyle = '#a855f7';
+
+            g.beginPath();
+
+            g.arc(
+
+                55 + E / (U * 1.4) * 715,
+
+                250 - T * 220,
+
+                6,
+
+                0,
+
+                Math.PI * 2
+
+            );
+
+            g.fill();
+
+        }
+
+
+        // Run calculations when Calculate is pressed
+
+        $('form').addEventListener('submit', calc);
+
+
+        // Run calculations when the page opens
+
+        calc();
+
+    </script>
+
+</body>
+
+</html>
